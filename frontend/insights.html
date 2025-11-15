@@ -1,244 +1,183 @@
 <!doctype html>
-<html lang="en">
+<html>
 <head>
   <meta charset="utf-8" />
+  <title>Finzi — Insights</title>
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>FinZi — Insights</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
   <style>
-    :root {
-      --primary: #2563eb;
-      --primary-dark: #1d4ed8;
-      --primary-light: #dbeafe;
-      --secondary: #10b981;
-      --warning: #f59e0b;
-      --error: #dc2626;
-      --success: #059669;
-      --info: #0ea5e9;
-      --gray-50: #f9fafb;
-      --gray-100: #f3f4f6;
-      --gray-200: #e5e7eb;
-      --gray-300: #d1d5db;
-      --gray-400: #9ca3af;
-      --gray-500: #6b7280;
-      --gray-600: #4b5563;
-      --gray-700: #374151;
-      --gray-800: #1f2937;
-      --gray-900: #111827;
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-      --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-      --radius: 8px;
-      --radius-lg: 12px;
-    }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+    padding: 20px;
+    background: #f5f5f5;
+  }
 
-    body {
-      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-      min-height: 100vh;
-      color: var(--gray-800);
-      font-family: 'Inter', sans-serif;
-      margin: 0;
-    }
+  h1 {
+    margin-bottom: 20px;
+    color: #222;
+  }
 
-    /* ---------- Topbar ---------- */
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 16px 24px;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--gray-200);
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      box-shadow: var(--shadow-sm);
-    }
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+  }
 
-    .brand {
-      font-size: 24px;
-      font-weight: 700;
-      color: var(--primary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+  .card h3 {
+    margin: 0 0 10px 0;
+  }
 
-    .controls {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-    }
+  /* ⭐ FIX — uniform graph size */
+  canvas {
+    width: 100% !important;
+    height: 260px !important;
+  }
 
-    .controls a.button, .controls button {
-      padding: 8px 16px;
-      border-radius: var(--radius);
-      border: 1px solid var(--gray-300);
-      background: white;
-      cursor: pointer;
-      text-decoration: none;
-      color: var(--gray-700);
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.2s ease;
-    }
-
-    .controls a.button:hover, .controls button:hover {
-      background: var(--gray-50);
-      border-color: var(--gray-400);
-      transform: translateY(-1px);
-    }
-
-    .controls button.primary {
-      background: var(--primary);
-      color: white;
-      border-color: var(--primary);
-    }
-    .controls button.primary:hover {
-      background: var(--primary-dark);
-    }
-
-    /* ---------- Page Layout ---------- */
-    main {max-width:1200px; margin:0 auto; padding:32px 24px;}
-    .page-header {display:flex; justify-content:space-between; align-items:center; margin-bottom:28px;}
-    .page-title {font-size:28px; font-weight:700; display:flex; align-items:center; gap:12px; color:var(--gray-900);}
-    .page-title i {color:var(--primary);}
-    .refresh-btn {background:white; border:1px solid var(--gray-300); border-radius:var(--radius); padding:8px 16px; cursor:pointer;}
-    .refresh-btn:hover {background:var(--gray-50);}
-
-    /* ---------- Insights ---------- */
-    .insights-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(350px,1fr)); gap:24px;}
-    .insight-card {
-      background:white; border-radius:var(--radius-lg);
-      padding:24px; box-shadow:var(--shadow);
-      border:1px solid var(--gray-200);
-      transition:transform 0.2s ease;
-    }
-    .insight-card:hover {transform:translateY(-3px);}
-    .insight-card.success {border-top:4px solid var(--success);}
-    .insight-card.warning {border-top:4px solid var(--warning);}
-    .insight-card.info {border-top:4px solid var(--info);}
-    .insight-card.primary {border-top:4px solid var(--primary);}
-    .insight-header {display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;}
-    .insight-title {font-size:18px; font-weight:600;}
-    .insight-icon {width:40px; height:40px; border-radius:50%; display:flex; justify-content:center; align-items:center;}
-    .insight-icon.success {background:#d1fae5; color:var(--success);}
-    .insight-icon.warning {background:#fef3c7; color:var(--warning);}
-    .insight-icon.info {background:#dbeafe; color:var(--info);}
-    .insight-icon.primary {background:#e0e7ff; color:var(--primary);}
-    .insight-metric {display:flex; align-items:center; gap:8px;}
-    .metric-value {font-size:24px; font-weight:700;}
-    .metric-change {font-size:14px; padding:2px 8px; border-radius:20px; font-weight:500;}
-    .metric-change.positive {background:#f0fdf4; color:var(--success);}
-    .metric-change.negative {background:#fef2f2; color:var(--error);}
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 20px;
+  }
   </style>
 </head>
+
 <body>
 
-  <!-- Top Navigation -->
-  <nav class="topbar">
-    <div class="brand">
-      <i class="fas fa-chart-line"></i> FinZi
-    </div>
-     <div class="controls">
-      <a id="portfolioLink" class="button" href="/portfolio" style="display:none">
-        <i class="fas fa-chart-pie"></i>
-        My Portfolio
-      </a>
-      <a id="portfolioLink" class="button" href="/chat_page" >
-        <i class="fas fa-comments"></i>
-        Chat
-      </a>
-      <button id="logoutBtn" class="primary" >
-        <i class="fas fa-sign-out-alt"></i>
-        Logout
-      </button>
-    </div>
-  </nav>
+  <h1>Insights</h1>
 
-  <main>
-    <div class="page-header">
-      <h1 class="page-title"><i class="fas fa-lightbulb"></i> Financial Insights</h1>
-      <button class="refresh-btn" id="refreshInsights">
-        <i class="fas fa-sync-alt"></i> Refresh Insights
-      </button>
+  <div class="grid">
+    <div class="card">
+      <h3>Monthly Spending</h3>
+      <canvas id="monthlyChart"></canvas>
     </div>
 
-    <section id="insightsGrid" class="insights-grid">
-      <p>Loading insights...</p>
-    </section>
-  </main>
+    <div class="card">
+      <h3>Income vs Expenses</h3>
+      <canvas id="incomeChart"></canvas>
+    </div>
 
-  <script>
-    document.addEventListener('DOMContentLoaded', async () => {
-      const phone = localStorage.getItem('userPhone');
-      const insightsGrid = document.getElementById('insightsGrid');
-      const refreshBtn = document.getElementById('refreshInsights');
-      const portfolioLink = document.getElementById('portfolioLink');
-      const chatBtn = document.getElementById('chatBtn');
-      const logoutBtn = document.getElementById('logoutBtn');
+    <div class="card">
+      <h3>Category Spending</h3>
+      <canvas id="categoryChart"></canvas>
+    </div>
 
-      // Show buttons if user is logged in
-      if (phone) {
-        portfolioLink.style.display = 'flex';
-        chatBtn.style.display = 'flex';
-        logoutBtn.style.display = 'flex';
-      }
+    <div class="card">
+      <h3>Top Merchants</h3>
+      <canvas id="merchantChart"></canvas>
+    </div>
 
-      // === Fetch Insights from Backend ===
-      async function loadInsights() {
-        insightsGrid.innerHTML = '<p>Loading insights...</p>';
-        try {
-          const response = await fetch(`/insights?phone=${phone}`);
-          const data = await response.json();
+    <div class="card" style="grid-column:1 / -1">
+      <h3>Net Worth</h3>
+      <canvas id="netChart"></canvas>
+    </div>
+  </div>
 
-          if (!data || data.length === 0) {
-            insightsGrid.innerHTML = '<p>No insights available right now.</p>';
-            return;
-          }
+<script>
+document.addEventListener("DOMContentLoaded", function() {
 
-          insightsGrid.innerHTML = data.map(item => `
-            <div class="insight-card ${item.type || 'info'}">
-              <div class="insight-header">
-                <div>
-                  <h3 class="insight-title">${item.title}</h3>
-                  <div class="insight-metric">
-                    <span class="metric-value">${item.value}</span>
-                    <span class="metric-change ${item.change > 0 ? 'positive' : 'negative'}">
-                      ${item.change > 0 ? '+' : ''}${item.change}%
-                    </span>
-                  </div>
-                </div>
-                <div class="insight-icon ${item.type || 'info'}">
-                  <i class="fas ${item.icon || 'fa-chart-line'}"></i>
-                </div>
-              </div>
-              <p>${item.description}</p>
-            </div>
-          `).join('');
-        } catch (err) {
-          insightsGrid.innerHTML = `<p style="color:red;">Error loading insights. Try again later.</p>`;
-          console.error(err);
-        }
-      }
+  const apiBase = "/api/insights";
+  window.charts = {};  // store all chart instances
 
-      await loadInsights();
+  // ✔ Only logged-in user's phone is allowed
+  const phone = localStorage.getItem("userPhone");
+  if (!phone) {
+    alert("You are not logged in.");
+    window.location.href = "/";
+    return;
+  }
 
-      // === Refresh Button ===
-      refreshBtn.addEventListener('click', async () => {
-        const icon = refreshBtn.querySelector('i');
-        icon.classList.add('fa-spin');
-        await loadInsights();
-        setTimeout(() => icon.classList.remove('fa-spin'), 1000);
-      });
+  // Auto load insights
+  loadInsights();
 
-      // === Logout Button ===
-      logoutBtn.addEventListener('click', () => {
-        localStorage.clear();
-        window.location.href = 'login.html';
-      });
+  function fetchJson(url){
+    return fetch(url).then(r => {
+      if(!r.ok) throw new Error("API error " + r.status);
+      return r.json();
     });
-  </script>
+  }
+
+  async function loadInsights() {
+    try {
+      const ms = await fetchJson(`${apiBase}/monthly_spending?phone=${phone}`);
+      renderLine("monthlyChart", ms.months, ms.amounts, "Spent (INR)");
+
+      const ie = await fetchJson(`${apiBase}/income_vs_expenses?phone=${phone}`);
+      renderMultiLine("incomeChart", ie.months, [
+        {label:"Income", data:ie.income},
+        {label:"Expenses", data:ie.expenses},
+      ]);
+
+      const cs = await fetchJson(`${apiBase}/category_spending?phone=${phone}`);
+      renderBar("categoryChart", cs.categories, cs.amounts, "Spent by Category");
+
+      const tm = await fetchJson(`${apiBase}/top_merchants?phone=${phone}&limit=10`);
+      renderBar("merchantChart", tm.merchants, tm.amounts, "Top Merchants");
+
+      const nw = await fetchJson(`${apiBase}/net_worth_trend?phone=${phone}`);
+      renderLine("netChart", nw.months, nw.net_worth, "Net Worth (INR)");
+
+    } catch (e) {
+      alert("Failed to load insights: " + (e.message || e));
+    }
+  }
+
+
+  /* ---------------- Chart Helpers ---------------- */
+
+  function destroyOld(canvasId){
+    if (window.charts[canvasId]) {
+      try { window.charts[canvasId].destroy(); }
+      catch(err){ console.warn("Destroy failed", err); }
+    }
+  }
+
+  function renderLine(canvasId, labels, data, label){
+    const ctx = document.getElementById(canvasId).getContext('2d');
+    destroyOld(canvasId);
+
+    window.charts[canvasId] = new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets: [{ label, data, fill: true, tension: 0.3 }] },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+
+  function renderMultiLine(canvasId, labels, datasets){
+    const ctx = document.getElementById(canvasId).getContext('2d');
+    destroyOld(canvasId);
+
+    window.charts[canvasId] = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: datasets.map(d => ({
+          label: d.label,
+          data: d.data,
+          tension: 0.3
+        }))
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+
+  function renderBar(canvasId, labels, data, label){
+    const ctx = document.getElementById(canvasId).getContext('2d');
+    destroyOld(canvasId);
+
+    window.charts[canvasId] = new Chart(ctx, {
+      type: 'bar',
+      data: { labels, datasets: [{ label, data }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false }
+    });
+  }
+
+}); 
+</script>
+
 </body>
 </html>

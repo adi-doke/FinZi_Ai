@@ -1,2 +1,8 @@
-flask
-flask-cors
+SQLAlchemy>=1.4
+psycopg2-binary
+Faker
+python-dateutil
+tqdm
+Flask-Cors
+Werkzeug
+

@@ -491,18 +491,7 @@
   </div>
 
  <script>
-  
-  // Utility: format currency nicely
-  function formatCurrency(value, short = false) {
-    if (isNaN(value)) return '—';
-    if (short && value >= 100000) {
-      return '₹' + (value / 1000).toFixed(0) + 'K';
-    }
-    return '₹' + value.toLocaleString();
-  }
-
-  // Main logic
-  document.addEventListener('DOMContentLoaded', async function () {
+document.addEventListener('DOMContentLoaded', async function () {
     const phone = localStorage.getItem('userPhone');
     const messageBox = document.getElementById('message');
     const refreshBtn = document.getElementById('refreshBtn');
@@ -510,136 +499,149 @@
     const portfolioLink = document.getElementById('portfolioLink');
     const logoutBtn = document.getElementById('logoutBtn');
 
-    // === Show/Hide Topbar Buttons ===
+    // ⭐ Global Chart Registry
+    window.portfolioCharts = {
+        assetPie: null,
+        assetsBar: null
+    };
+
+    function destroyChart(id) {
+        if (window.portfolioCharts[id]) {
+            window.portfolioCharts[id].destroy();
+            window.portfolioCharts[id] = null;
+        }
+    }
+
+    function formatCurrency(value, short = false) {
+        if (isNaN(value)) return '—';
+        if (short && value >= 100000) {
+            return '₹' + (value / 1000).toFixed(0) + 'K';
+        }
+        return '₹' + value.toLocaleString();
+    }
+
     function updateTopbar() {
-      if (phone) {
-        portfolioLink.style.display = 'inline-flex';
-        logoutBtn.style.display = 'inline-flex';
-      } else {
-        portfolioLink.style.display = 'none';
-        logoutBtn.style.display = 'none';
-      }
+        if (phone) {
+            portfolioLink.style.display = 'inline-flex';
+            logoutBtn.style.display = 'inline-flex';
+        } else {
+            portfolioLink.style.display = 'none';
+            logoutBtn.style.display = 'none';
+        }
     }
     updateTopbar();
 
-    // === Logout ===
     logoutBtn.addEventListener('click', () => {
-      localStorage.clear();
-      window.location.href = '/';
+        localStorage.clear();
+        window.location.href = '/';
     });
 
     if (!phone) {
-      messageBox.textContent = "You are not logged in. Please log in first.";
-      messageBox.className = "message error";
-      messageBox.style.display = "flex";
-      return;
+        messageBox.textContent = "You are not logged in. Please log in first.";
+        messageBox.className = "message error";
+        messageBox.style.display = "flex";
+        return;
     }
 
     async function loadPortfolio() {
-      try {
-        const res = await fetch(`http://127.0.0.1:5000/mcp/${phone}`);
-        if (!res.ok) throw new Error("Server returned " + res.status);
-        const data = await res.json();
+        try {
+            const res = await fetch(`http://127.0.0.1:5000/mcp/${phone}`);
+            if (!res.ok) throw new Error("Server returned " + res.status);
+            const data = await res.json();
 
-        // If no data available
-        if (!data || Object.keys(data).length === 0) {
-          messageBox.textContent = "No finance data found for your account.";
-          messageBox.className = "message error";
-          messageBox.style.display = "flex";
-          return;
-        }
+            messageBox.style.display = "none";
+            lastUpdated.textContent = `Last updated: ${new Date().toLocaleString()}`;
 
-        messageBox.style.display = "none";
+            const totalAssets = (data.bank_balance || 0) + (data.mutual_funds || 0) + (data.stocks || 0);
+            const totalLiabilities = data.loan || 0;
+            const netWorth = totalAssets - totalLiabilities;
+            const creditScore = data.credit_score || 0;
 
-        // Compute totals
-        const totalAssets = (data.bank_balance || 0) + (data.mutual_funds || 0) + (data.stocks || 0);
-        const totalLiabilities = data.loan || 0;
-        const netWorth = totalAssets - totalLiabilities;
-        const creditScore = data.credit_score || 0;
+            document.getElementById('totalAssets').textContent = formatCurrency(totalAssets);
+            document.getElementById('totalLiabilities').textContent = formatCurrency(totalLiabilities);
+            document.getElementById('netWorth').textContent = formatCurrency(netWorth);
+            document.getElementById('creditScore').textContent = creditScore;
 
-        // Update summary cards
-        document.getElementById('totalAssets').textContent = formatCurrency(totalAssets);
-        document.getElementById('totalLiabilities').textContent = formatCurrency(totalLiabilities);
-        document.getElementById('netWorth').textContent = formatCurrency(netWorth);
-        document.getElementById('creditScore').textContent = creditScore;
-        lastUpdated.textContent = `Last updated: ${new Date().toLocaleString()}`;
+            // Credit Score visuals
+            const pct = (creditScore - 300) / 600 * 100;
+            document.getElementById('creditScoreFill').style.width = `${pct}%`;
+            document.getElementById('creditScoreMarker').style.left = `${pct}%`;
 
-        // Credit score visualization
-        const creditScoreFill = document.getElementById('creditScoreFill');
-        const creditScoreMarker = document.getElementById('creditScoreMarker');
-        const creditScorePercent = (creditScore - 300) / (900 - 300) * 100;
-        creditScoreFill.style.width = `${creditScorePercent}%`;
-        creditScoreMarker.style.left = `${creditScorePercent}%`;
+            // ⭐ Destroy old charts before creating new ones
+            destroyChart("assetPie");
+            destroyChart("assetsBar");
 
-        // Pie chart - asset allocation
-        const assetPieCtx = document.getElementById('assetPie').getContext('2d');
-        new Chart(assetPieCtx, {
-          type: 'doughnut',
-          data: {
-            labels: ['Bank', 'Mutual Funds', 'Stocks'],
-            datasets: [{
-              data: [data.bank_balance, data.mutual_funds, data.stocks],
-              backgroundColor: ['#3b82f6', '#10b981', '#f59e0b'],
-              borderWidth: 2,
-              borderColor: '#fff'
-            }]
-          },
-          options: { plugins: { legend: { position: 'bottom' } } }
-        });
+            // Pie Chart
+            const pieCtx = document.getElementById('assetPie').getContext('2d');
+            window.portfolioCharts.assetPie = new Chart(pieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Bank', 'Mutual Funds', 'Stocks'],
+                    datasets: [{
+                        data: [data.bank_balance, data.mutual_funds, data.stocks],
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b'],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: { plugins: { legend: { position: 'bottom' } } }
+            });
 
-        // Bar chart - assets vs liabilities
-        const assetsBarCtx = document.getElementById('assetsBar').getContext('2d');
-        new Chart(assetsBarCtx, {
-          type: 'bar',
-          data: {
-            labels: ['Assets', 'Liabilities'],
-            datasets: [{
-              label: 'Amount',
-              data: [totalAssets, totalLiabilities],
-              backgroundColor: ['rgba(59,130,246,0.7)', 'rgba(245,158,11,0.7)'],
-              borderColor: ['rgb(59,130,246)', 'rgb(245,158,11)'],
-              borderWidth: 1
-            }]
-          },
-          options: {
-            scales: {
-              y: { beginAtZero: true, ticks: { callback: v => formatCurrency(v, true) } }
-            },
-            plugins: {
-              legend: { display: false },
-              tooltip: { callbacks: { label: c => `${c.label}: ${formatCurrency(c.raw)}` } }
+            // Bar Chart
+            const barCtx = document.getElementById('assetsBar').getContext('2d');
+            window.portfolioCharts.assetsBar = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Assets', 'Liabilities'],
+                    datasets: [{
+                        label: 'Amount',
+                        data: [totalAssets, totalLiabilities],
+                        backgroundColor: ['rgba(59,130,246,0.7)', 'rgba(245,158,11,0.7)'],
+                        borderColor: ['rgb(59,130,246)', 'rgb(245,158,11)'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { callback: v => formatCurrency(v, true) }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: c => `${c.label}: ${formatCurrency(c.raw)}` } }
+                    }
+                }
+            });
+
+            // Allocation Note
+            const allocationNote = document.getElementById('allocationNote');
+            if (totalAssets > 0) {
+                const b = Math.round((data.bank_balance / totalAssets) * 100);
+                const m = Math.round((data.mutual_funds / totalAssets) * 100);
+                const s = Math.round((data.stocks / totalAssets) * 100);
+                allocationNote.textContent = `Allocation: Bank ${b}%, Mutual Funds ${m}%, Stocks ${s}%`;
             }
-          }
-        });
 
-        // Allocation note
-        const allocationNote = document.getElementById('allocationNote');
-        if (totalAssets > 0) {
-          const b = Math.round((data.bank_balance / totalAssets) * 100);
-          const m = Math.round((data.mutual_funds / totalAssets) * 100);
-          const s = Math.round((data.stocks / totalAssets) * 100);
-          allocationNote.textContent = `Allocation: Bank ${b}%, Mutual Funds ${m}%, Stocks ${s}%`;
+        } catch (err) {
+            messageBox.textContent = "Error loading portfolio: " + err.message;
+            messageBox.className = "message error";
+            messageBox.style.display = "flex";
         }
-
-      } catch (err) {
-        messageBox.textContent = "Error loading portfolio: " + err.message;
-        messageBox.className = "message error";
-        messageBox.style.display = "flex";
-      }
     }
 
-    // Initial load
     loadPortfolio();
 
-    // Refresh button
     refreshBtn.addEventListener('click', () => {
-      refreshBtn.querySelector('i').classList.add('fa-spin');
-      loadPortfolio().finally(() => {
-        setTimeout(() => refreshBtn.querySelector('i').classList.remove('fa-spin'), 800);
-      });
+        refreshBtn.querySelector('i').classList.add('fa-spin');
+        loadPortfolio().finally(() => {
+            setTimeout(() => refreshBtn.querySelector('i').classList.remove('fa-spin'), 800);
+        });
     });
-  });
+});
 </script>
+
 
 </body>
 
